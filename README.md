@@ -1,5 +1,7 @@
 # 包裹管家 · Android 原生版
 
+![Build](https://github.com/ipp-agent/parcelhub-android/actions/workflows/build.yml/badge.svg)
+
 一个可安装在手机上的快递聚合追踪 APP，支持**后台定时检查 + 状态通知 + 桌面小组件**。
 
 ## 功能
@@ -14,9 +16,11 @@
 
 ## 安装
 
-1. 下载 `app-release.apk`（或 `app-debug.apk`）到手机
+1. 打开 [Releases](https://github.com/ipp-agent/parcelhub-android/releases) 下载最新的 `ParcelHub-<版本号>.apk`
 2. 点击安装，允许"安装未知来源应用"
 3. 打开 APP，允许通知权限
+
+> 想试用最新提交的版本，可在 [Actions](https://github.com/ipp-agent/parcelhub-android/actions/workflows/build.yml) 里下载 `parcelhub-debug-apk` 产物。
 
 ## 后台保活设置（重要）
 
@@ -39,13 +43,17 @@ APP 设置页还提供「常驻后台模式」开关，开启后会显示一条�
 
 ## 编译
 
+推送到 `master` 会自动构建 debug APK；打 `v*` 标签会自动构建签名 APK 并发 Release。本地编译：
+
 ```bash
 # 需要 Android SDK (API 34) 和 JDK 17+
 export ANDROID_HOME=/path/to/android-sdk
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-gradle assembleDebug
+./gradlew assembleDebug
 # 输出: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+本地想要签名包时，设置 `KEYSTORE_FILE` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` 四个环境变量后执行 `./gradlew assembleRelease`。
 
 ## 技术栈
 

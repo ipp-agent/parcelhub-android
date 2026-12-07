@@ -3,6 +3,10 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Release signing is only configured when CI provides a keystore, so local builds still work
+// without any secrets (assembleRelease then produces an unsigned APK, same as before).
+def releaseKeystoreFile = System.getenv("KEYSTORE_FILE")
+
 android {
     namespace 'com.example.parcelhub'
     compileSdk 34
@@ -12,12 +16,26 @@ android {
         minSdk 24
         targetSdk 34
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            release {
+                storeFile file(releaseKeystoreFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseKeystoreFile != null) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
