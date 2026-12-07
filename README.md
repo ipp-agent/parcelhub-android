@@ -43,7 +43,7 @@ APP 设置页还提供「常驻后台模式」开关，开启后会显示一条�
 
 ## 编译
 
-推送到 `master` 会自动构建 debug APK；打 `v*` 标签会自动构建签名 APK 并发 Release。本地编译：
+推送到 `main` 会自动构建 debug APK；打 `v*` 标签会自动构建签名 APK 并发 Release。本地编译：
 
 ```bash
 # 需要 Android SDK (API 34) 和 JDK 17+
