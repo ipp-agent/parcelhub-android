@@ -2,8 +2,6 @@ package com.example.parcelhub.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -12,23 +10,36 @@ object ApiClient {
     private const val BASE = "https://api.qsxfr.top/API/kdcx.php"
 
     suspend fun query(number: String, company: String = "", phone: String = ""): QueryResult = withContext(Dispatchers.IO) {
+        val normalizedNumber = number.trim()
+        val normalizedPhone = phone.trim()
+        if (normalizedNumber.isEmpty()) return@withContext QueryResult(false, "请输入快递单号")
+        if (normalizedPhone.isNotEmpty() && !normalizedPhone.matches(Regex("\\d{4}"))) {
+            return@withContext QueryResult(false, "手机号后四位应为 4 位数字")
+        }
+
         try {
-            val params = StringBuilder("num=${URLEncoder.encode(number.trim(), "UTF-8")}")
+            val params = StringBuilder("num=${URLEncoder.encode(normalizedNumber, "UTF-8")}")
             if (company.isNotBlank()) params.append("&com=${URLEncoder.encode(company.trim(), "UTF-8")}")
-            if (phone.isNotBlank()) params.append("&phone=${URLEncoder.encode(phone.trim(), "UTF-8")}")
+            if (normalizedPhone.isNotEmpty()) params.append("&phone=${URLEncoder.encode(normalizedPhone, "UTF-8")}")
 
             val conn = URL("$BASE?$params").openConnection() as HttpURLConnection
-            conn.requestMethod = "GET"
-            conn.connectTimeout = 12000
-            conn.readTimeout = 12000
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 ParcelHub/1.0")
-            val code = conn.responseCode
-            val text = BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
-            conn.disconnect()
-            if (code != 200) return@withContext QueryResult(false, "网络异常 (HTTP $code)")
-            parse(text)
-        } catch (e: Exception) {
-            QueryResult(false, "网络错误：${e.message ?: "未知错误"}")
+            try {
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 12000
+                conn.readTimeout = 12000
+                conn.setRequestProperty("User-Agent", "ParcelHub/1.0")
+                val code = conn.responseCode
+                if (code != HttpURLConnection.HTTP_OK) {
+                    return@withContext QueryResult(false, "查询服务暂时不可用 (HTTP $code)")
+                }
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                parse(text)
+            } finally {
+                conn.disconnect()
+            }
+        } catch (_: Exception) {
+            // 不把包含单号、手机号后四位的请求 URL 或异常详情展示到界面。
+            QueryResult(false, "网络请求失败，请检查网络连接或稍后重试")
         }
     }
 

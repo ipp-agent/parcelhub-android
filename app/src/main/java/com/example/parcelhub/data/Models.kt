@@ -30,6 +30,24 @@ data class ParcelInfo(
 
 data class QueryResult(val ok: Boolean, val msg: String = "", val info: ParcelInfo? = null)
 
+/** 将查询结果合并到完整列表，避免后台刷新时丢弃未参与查询的包裹。 */
+object ParcelUpdater {
+    fun apply(parcels: List<Parcel>, updates: Map<String, ParcelInfo>): List<Parcel> {
+        val changed = mutableListOf<Parcel>()
+        parcels.forEach { parcel ->
+            val info = updates[parcel.id] ?: return@forEach
+            if (parcel.status != info.status || parcel.statusText != info.statusText) {
+                changed.add(parcel)
+            }
+            parcel.status = info.status
+            parcel.statusText = info.statusText
+            parcel.updateTime = info.updateTime
+            parcel.traces = info.traces.toMutableList()
+        }
+        return changed
+    }
+}
+
 object Meta {
     data class Company(val name: String, val short: String, val color: String)
 
